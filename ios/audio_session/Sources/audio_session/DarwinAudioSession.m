@@ -685,9 +685,17 @@ static NSHashTable<DarwinAudioSession *> *sessions = nil;
     NSNumber *interruptionType = (NSNumber*)[notification.userInfo valueForKey:AVAudioSessionInterruptionTypeKey];
 
     NSNumber *wasSuspended = nil;
+#if __IPHONE_OS_VERSION_MIN_REQUIRED < 140500
     if (@available(iOS 10.3, *)) {
         wasSuspended = [notification.userInfo valueForKey:AVAudioSessionInterruptionWasSuspendedKey];
     }
+#elif __IPHONE_OS_VERSION_MIN_REQUIRED < 160000
+    // From iOS 16 there are no interruptions caused by app suspension.
+    NSNumber *reason = [notification.userInfo valueForKey:AVAudioSessionInterruptionReasonKey];
+    if (reason != nil) {
+        wasSuspended = @(reason.unsignedIntegerValue == AVAudioSessionInterruptionReasonAppWasSuspended);
+    }
+#endif
     if (wasSuspended == nil) {
         wasSuspended = (id)[NSNull null];
     }
